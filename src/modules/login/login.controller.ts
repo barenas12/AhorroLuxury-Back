@@ -45,8 +45,11 @@ export class LoginController {
         return
       }
 
-      // Validación de estado en ambas tablas (partners y users)
-      if (Number(user.partnerStatus) !== 1 || Number(user.userStatus) !== 1) {
+      // Validación de estado en ambas tablas (partners y users).
+      // Un Administrador del sistema (profile = 1) sin registro en partners puede acceder sin figurar en el listado de socios.
+      const isPureSystemAdmin = Number(user.profile) === 1 && !user.partnerId
+      const isPartnerActive = isPureSystemAdmin || Number(user.partnerStatus) === 1
+      if (!isPartnerActive || Number(user.userStatus) !== 1) {
         res.status(403).json({
           success: false,
           message: 'Usuario inactivo, comuníquese con el administrador del sistema.'

@@ -133,7 +133,9 @@ export function requireAuth(options: RequireAuthOptions = {}) {
       }
 
       const record = rows[0]
-      if (Number(record.userStatus) !== 1 || Number(record.partnerStatus) !== 1) {
+      const isPureSystemAdmin = Number(record.profile) === 1 && !record.partnerId
+      const isPartnerActive = isPureSystemAdmin || Number(record.partnerStatus) === 1
+      if (Number(record.userStatus) !== 1 || !isPartnerActive) {
         throw new AppError('Usuario inactivo. Comuníquese con el administrador del sistema.', 403)
       }
 
