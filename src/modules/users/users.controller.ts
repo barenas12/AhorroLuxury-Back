@@ -31,11 +31,10 @@ export class UsersController {
 
   async create(req: Request, res: Response): Promise<void> {
     try {
-      const result = await usersService.createUser(req.body)
+      await usersService.createUser(req.body)
       res.status(201).json({
         success: true,
-        temporaryPassword: result.temporaryPassword,
-        message: 'Usuario creado exitosamente.'
+        message: 'Usuario creado con éxito'
       })
     } catch (error: unknown) {
       sendControllerError(res, error, 400)
@@ -74,12 +73,10 @@ export class UsersController {
   async resetPassword(req: Request, res: Response): Promise<void> {
     try {
       const documentId = String(req.body.documentId || '').trim()
-      const { temporaryPassword } = await usersService.resetPassword(documentId)
+      await usersService.resetPassword(documentId)
       res.status(200).json({
         success: true,
-        temporaryPassword,
-        message:
-          'Contraseña restablecida correctamente. Entrega la contraseña temporal al usuario para su próximo ingreso.'
+        message: 'Contraseña restablecida al documento de identidad.'
       })
     } catch (error: unknown) {
       sendControllerError(res, error, 400)

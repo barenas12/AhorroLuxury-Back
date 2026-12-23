@@ -5,10 +5,7 @@ import { calculateQuotaByFrequency, formatDateOnly } from '../../shared/utils/da
 import { ViewerScope } from '../../shared/utils/scope.utils'
 import { AppError } from '../../shared/errors/AppError'
 import { AuthUser } from '../../shared/middlewares/auth.middleware'
-import {
-  generateTemporaryPassword,
-  validatePasswordStrength
-} from '../../shared/utils/password.utils'
+import { validatePasswordStrength } from '../../shared/utils/password.utils'
 
 const BCRYPT_ROUNDS = 12
 
@@ -231,7 +228,7 @@ export class UsersService {
     return rows
   }
 
-  async createUser(data: CreateUserDTO): Promise<{ temporaryPassword: string }> {
+  async createUser(data: CreateUserDTO): Promise<void> {
     const tickets1 = this.normalizeAndValidateTickets(data.ticket, 'Rifa 1')
     const tickets2 = this.normalizeAndValidateTickets(data.ticket2, 'Rifa 2')
 
@@ -239,8 +236,8 @@ export class UsersService {
     const ticketJson2 = JSON.stringify(tickets2)
     const startDate = formatDateOnly(data.savingsStartDate)
 
-    const temporaryPassword = generateTemporaryPassword(12)
-    const hashedPassword = await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS)
+    const cleanDoc = data.documentId.trim()
+    const hashedPassword = await bcrypt.hash(cleanDoc, BCRYPT_ROUNDS)
 
     const connection = await dbPool.getConnection()
     try {
@@ -251,7 +248,7 @@ export class UsersService {
 
       const [existing] = await connection.execute<RowDataPacket[]>(
         `SELECT \`id\` FROM \`users\` WHERE \`user\` = ? LIMIT 1`,
-        [data.documentId.trim()]
+        [cleanDoc]
       )
 
       if (existing.length > 0) {
@@ -265,7 +262,7 @@ export class UsersService {
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Al día', 'Al día', 1)
       `
       await connection.execute(partnerQuery, [
-        data.documentId.trim(),
+        cleanDoc,
         data.name.trim(),
         data.lastName.trim(),
         data.savingsValue,
@@ -287,13 +284,12 @@ export class UsersService {
         data.name.trim(),
         data.lastName.trim(),
         data.profile,
-        data.documentId.trim(),
+        cleanDoc,
         hashedPassword,
         userStatus
       ])
 
       await connection.commit()
-      return { temporaryPassword }
     } catch (error) {
       await connection.rollback()
       throw error
@@ -692,10 +688,9 @@ export class UsersService {
     }
   }
 
-  async resetPassword(documentId: string): Promise<{ temporaryPassword: string }> {
+  async resetPassword(documentId: string): Promise<void> {
     const cleanDoc = documentId.trim()
-    const temporaryPassword = generateTemporaryPassword(12)
-    const hashedPassword = await bcrypt.hash(temporaryPassword, BCRYPT_ROUNDS)
+    const hashedPassword = await bcrypt.hash(cleanDoc, BCRYPT_ROUNDS)
 
     const [result] = await dbPool.execute<ResultSetHeader>(
       `UPDATE \`users\` SET \`password\` = ?, \`resetPassword\` = 1 WHERE \`user\` = ?`,
@@ -705,8 +700,6 @@ export class UsersService {
     if (result.affectedRows === 0) {
       throw new AppError('Usuario no encontrado.', 404)
     }
-
-    return { temporaryPassword }
   }
 
   async updatePasswordForAuthenticatedUser(
